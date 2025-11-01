@@ -1,0 +1,8 @@
+services:
+  nextjs-app:
+    build: .
+    ports:
+      - "3000:3000"
+    restart: always   # همیشه بعد از توقف یا ری‌استارت اجرا می‌شود
+    environment:
+      NODE_ENV: production
