@@ -708,11 +708,15 @@ export async function createCIPReservation(reservationData: CIPReservationData):
       console.warn('CIP_TOKEN not found in environment variables');
     }
     
-    // Get CSRF token dynamically
-    const csrfToken = await getCSRFToken();
-    const token = csrfToken || '***REMOVED-LEAKED-CSRF-TOKEN***'; // Fallback token
-    
-    console.log("Using CSRF token:", token);
+    // Get CSRF token dynamically; fail closed if it can't be obtained instead
+    // of falling back to a hardcoded token.
+    const token = await getCSRFToken();
+    if (!token) {
+      return {
+        success: false,
+        error: "Failed to obtain CSRF token from CIP",
+      };
+    }
     
     // Prepare form data for CIP API
     const formData = new FormData();

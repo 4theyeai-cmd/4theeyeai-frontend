@@ -303,8 +303,8 @@ export const UI = ({ hidden, cameraDetectionEnabled = true, setCameraDetectionEn
         <div
           style={{
             position: 'fixed',
-            bottom: '610px', // Above the End Session button area
-            left: '20px',
+            bottom: '140px', // Above the End Session button area
+            left: '140px',
             background: "white",
             borderRadius: 8,
             padding: 16,

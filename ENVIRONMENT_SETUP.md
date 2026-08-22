@@ -12,6 +12,14 @@ CIP_FLIGHT_SEARCH_BASE_URL=http://78.157.58.69
 
 # Next.js API URL (if different from default)
 NEXT_PUBLIC_API_URL=http://localhost:3000
+
+# Session signing secret (required). Generate with: openssl rand -base64 48
+SESSION_SECRET=replace_with_a_long_random_value
+
+# Optional: override if your backend exposes auth on a different path than
+# /api/v1/auth/login and /api/v1/auth/register (relative to NEXT_PUBLIC_API_URL)
+AUTH_LOGIN_PATH=/api/v1/auth/login
+AUTH_REGISTER_PATH=/api/v1/auth/register
 ```
 
 ## توضیح متغیرها:
@@ -34,6 +42,16 @@ NEXT_PUBLIC_API_URL=http://localhost:3000
 - **توضیح**: آدرس API داخلی Next.js
 - **پیش‌فرض**: `http://localhost:3000`
 - **استفاده**: برای API های داخلی برنامه
+
+### SESSION_SECRET
+- **توضیح**: کلید امضای JWT برای session کاربر لاگین‌شده (الزامی)
+- **تولید**: `openssl rand -base64 48`
+- **استفاده**: در `/api/auth/login` برای صدور cookie و در تمام route های `order/*` برای بررسی احراز هویت
+
+### AUTH_LOGIN_PATH / AUTH_REGISTER_PATH
+- **توضیح**: مسیر endpointهای واقعی احراز هویت در بک‌اند (نسبت به NEXT_PUBLIC_API_URL)
+- **پیش‌فرض**: `/api/v1/auth/login` و `/api/v1/auth/register`
+- **نکته**: اگر مسیر واقعی بک‌اند شما متفاوت است، این مقادیر را تنظیم کنید
 
 ## نحوه استفاده:
 

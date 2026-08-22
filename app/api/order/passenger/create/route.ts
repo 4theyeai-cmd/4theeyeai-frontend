@@ -1,7 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getSession } from '@/lib/session';
 
 export async function POST(req: NextRequest) {
   try {
+    const session = await getSession(req);
+    if (!session) {
+      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+    }
+
     const base =
       process.env.NEXT_PUBLIC_CIP_FLIGHT_SEARCH_BASE_URL ||
       process.env.CIP_FLIGHT_SEARCH_BASE_URL ||
