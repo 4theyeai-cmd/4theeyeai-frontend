@@ -19,6 +19,12 @@ export const CameraDetection = ({ enabled = true, onStart }: CameraDetectionProp
   const [isDetecting, setIsDetecting] = useState(false);
   const [personDetected, setPersonDetected] = useState(false);
   const [cameraPermission, setCameraPermission] = useState<'granted' | 'denied' | 'prompt' | 'unknown'>('unknown');
+  // Mirrors cameraPermission for reads inside the init effect below without
+  // making the effect depend on it — the effect itself calls
+  // setCameraPermission, so depending on that state re-triggers the effect
+  // while the previous getUserMedia() stream is still open, which is what
+  // was causing "NotReadableError: Device in use" on every re-run.
+  const cameraPermissionRef = useRef<'granted' | 'denied' | 'prompt' | 'unknown'>('unknown');
   const [modelsLoaded, setModelsLoaded] = useState(false);
   const presenceMsRef = useRef(0); // Track presence duration
 
@@ -38,10 +44,11 @@ export const CameraDetection = ({ enabled = true, onStart }: CameraDetectionProp
   }, [enabled]);
 
   // Initialize camera
-  const initializeCamera = async () => {
+  const initializeCamera = async (isStillCurrent: () => boolean) => {
     try {
       if (navigator.permissions && navigator.permissions.query) {
         const permission = await navigator.permissions.query({ name: 'camera' as PermissionName });
+        cameraPermissionRef.current = permission.state;
         setCameraPermission(permission.state);
         if (permission.state === 'denied') {
           return;
@@ -55,8 +62,18 @@ export const CameraDetection = ({ enabled = true, onStart }: CameraDetectionProp
           facingMode: 'user'
         }
       });
+
+      // The effect that started this call already cleaned up (e.g. a Fast
+      // Refresh re-run) — release this stream immediately instead of
+      // holding a leaked handle on the device.
+      if (!isStillCurrent()) {
+        stream.getTracks().forEach(track => track.stop());
+        return;
+      }
+
+      cameraPermissionRef.current = 'granted';
       setCameraPermission('granted');
-      
+
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
       }
@@ -67,6 +84,7 @@ export const CameraDetection = ({ enabled = true, onStart }: CameraDetectionProp
       setIsDetecting(true);
     } catch (error) {
       console.error("Failed to initialize camera:", error);
+      cameraPermissionRef.current = 'denied';
       setCameraPermission('denied');
     }
   };
@@ -149,18 +167,21 @@ export const CameraDetection = ({ enabled = true, onStart }: CameraDetectionProp
 
   // Initialize camera when component mounts
   useEffect(() => {
-    if (enabled && !isSessionActive && cameraPermission !== 'denied' && modelsLoaded) {
-      initializeCamera();
+    let current = true;
+
+    if (enabled && !isSessionActive && cameraPermissionRef.current !== 'denied' && modelsLoaded) {
+      initializeCamera(() => current);
     }
 
     return () => {
+      current = false;
       stopCamera();
       if (detectionIntervalRef.current) {
         clearInterval(detectionIntervalRef.current);
         detectionIntervalRef.current = null;
       }
     };
-  }, [enabled, isSessionActive, cameraPermission, modelsLoaded]);
+  }, [enabled, isSessionActive, modelsLoaded]);
 
   if (!enabled) return null;
 

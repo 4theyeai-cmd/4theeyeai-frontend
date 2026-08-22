@@ -9,6 +9,15 @@ FROM node:20-alpine AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
+# NEXT_PUBLIC_* vars are inlined into the client bundle at build time, so
+# they must be passed as build args (docker-compose build.args), not just
+# runtime environment variables.
+ARG NEXT_PUBLIC_API_URL
+ARG NEXT_PUBLIC_CIP_FLIGHT_SEARCH_BASE_URL
+ARG NEXT_PUBLIC_FLIGHT_TYPE
+ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL \
+    NEXT_PUBLIC_CIP_FLIGHT_SEARCH_BASE_URL=$NEXT_PUBLIC_CIP_FLIGHT_SEARCH_BASE_URL \
+    NEXT_PUBLIC_FLIGHT_TYPE=$NEXT_PUBLIC_FLIGHT_TYPE
 RUN npm run build
 
 # مرحله 3: اجرای برنامه

@@ -1,0 +1,19 @@
+# Never bake secrets into the image
+.env
+.env.*
+
+# Installed by the deps stage inside the image; a host-installed copy here
+# (e.g. Windows-built native modules) would silently break the Linux build
+node_modules/
+
+# Build output / VCS / editor
+.next/
+.git/
+.gitignore
+.vscode/
+.idea/
+*.log
+
+# Large local-only files not needed at runtime
+*.rar
+public/*.MP4
